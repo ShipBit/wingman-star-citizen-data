@@ -41,12 +41,12 @@ GUID = re.compile(rb"itemClassGUID\[([^\]]+)\]")
 STRIP_SUFFIXES = ("_SCItem",)
 
 
-def localization(path):
+def localization(path, pattern=KEY):
     names = {}
     with open(path, encoding="utf-8-sig", errors="replace") as ini:
         for line in ini:
             key, sep, value = line.rstrip("\r\n").partition("=")
-            m = KEY.match(key) if sep else None
+            m = pattern.match(key) if sep else None
             value = value.strip()
             # Placeholders and unfinished strings are not names.
             if m and value and not value.startswith(("@", "<=")) and "PLACEHOLDER" not in value:
@@ -135,6 +135,7 @@ def main():
         "strip_suffixes": list(STRIP_SUFFIXES),
         "by_guid": dict(sorted(by_guid.items())),
         "by_class": dict(sorted(by_class.items())),
+        "vehicles": dict(sorted(localization(args.global_ini, re.compile(r"^vehicle_name_?(.+)$", re.I)).items())),
     }
     with open(args.out, "w", encoding="utf-8", newline="\n") as out:
         json.dump(table, out, ensure_ascii=False, indent=0, separators=(",", ":"))

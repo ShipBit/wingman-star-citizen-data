@@ -1,0 +1,35 @@
+name: Prepare SDK update
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 5 * * *'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/cig-oss/starcitizen-sdk/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^sc-5\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: cig-oss/starcitizen-sdk
+          ref: ${{ steps.version.outputs.tag }}
+          path: sdk
+          persist-credentials: false
+      - run: python3 -m pip install grpcio-tools==1.76.0
+      - run: python3 tools/build_schema.py sdk "${{ steps.version.outputs.tag }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-review
+          path: |
+            telemetry/schema.json
+            telemetry/proto/
